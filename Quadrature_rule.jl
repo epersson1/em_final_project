@@ -1,19 +1,23 @@
 using SpecialFunctions, Plots, LinearAlgebra, DelimitedFiles
 
-# This is the first, naive attempt at computing the convolution of a function \varphi with the Green's function G on Gamma_0, the unit circle in the upper-half plane. Extension of this to an arbitrary Gamma_0 (i.e. when Gamma_0 is given as just a collection of points in R^2) needs to be investigated. 
+# This is the first, naive attempt at computing the convolution of a function φ 
+# with the Green's function G on Γ₀, the unit circle in the upper-half plane. 
+# Extension of this to an arbitrary Γ₀ (i.e. when Γ₀ is given as just a collection 
+# of points in ℝ²) needs to be investigated. 
 
-# Describe the curve Gamma_0: (x,y)=\mathbf{z}(t) for t in [0,pi]
+# Describe the curve Γ₀: (x,y)=\mathbf{z}(t) for t in [0,π]
 top_z = t -> [cos(t); sin(t)]
 top_dz = t -> [-sin(t); cos(t)]
 top_ddz = t -> [-cos(t); -sin(t)]
 
-# Extend the definition for t in [pi,2pi] (this isn't necessary for a perfect circle but will be in general)
+# Extend the definition for t in [π,2π] 
+# (this isn't necessary for a perfect circle but will be in general)
 R = [1 0; 0 -1]
 z = t -> t <= pi ? top_z(t) : R*top_z(2*pi-t) 
 dz = t -> t <= pi ? top_dz(t) : -R*top_dz(2*pi-t)
 ddz = t -> t <= pi ? top_ddz(t) : R*top_ddz(2*pi-t)
 
-# Normal vector 
+# Normal vector (not unit length)
 n = t -> [dz(t)[2],-dz(t)[1]]
 
 # Kernel 
@@ -35,7 +39,8 @@ function M_x(x_vec, tau)
 end
 
 # Varphi is some smooth function of 2 variables on Gamma_0
-# Note: varphi(x,y) must be odd in y (this ensures that psi is smooth but it also can be shown that any varphi satisfying our integral equation is odd)
+# Note: varphi(x,y) must be odd in y (this ensures that psi is smooth but it 
+# also can be shown that any varphi satisfying our integral equation is odd)
 varphi = x_vec -> x_vec[2]
 # parametrize 
 varphi_t = t -> varphi(z(t))
