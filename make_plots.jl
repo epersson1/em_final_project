@@ -14,16 +14,18 @@ data_dir = joinpath(@__DIR__, "data")
 mkpath(data_dir)
 
 # Plot 1: Integrand + Data file
-t = pi/2 
-ntau = 2^9
-dtau = 2*pi/ntau
-tau_grid = 0:dtau:2*pi
-Mvals = M.(t, tau_grid, k)
+N_odd = 527 # = 512 nodes on [0, 2π) but with π/2 on a node
+curve_plot = build_semicircle(N_odd)
+i_t = (curve_plot.N - 1) ÷ 2 + 1 # index of t = π/2
+Mvals = [M(i_t, j, curve_plot, k) for j in 1:length(curve_plot.tau)]
+# repeat first value for periodicity
+tau_plot = [curve_plot.tau; 2π]
+Mvals_plot = [Mvals;Mvals[1]]
 open(joinpath(data_dir, "M_kernel_t_pi2.dat"), "w") do io
     println(io, "tau ReM ImM")
-    writedlm(io, [collect(tau_grid) real.(Mvals) imag.(Mvals)], ' ')
+    writedlm(io, [tau_plot real.(Mvals_plot) imag.(Mvals_plot)], ' ')
 end
-p_integrand = plot(tau_grid,real.(M.(t,tau_grid,k)),xlabel="tau",label=false)
+p_integrand = plot(tau_plot,real.(Mvals_plot),xlabel="tau",label=false)
 savefig(p_integrand, joinpath(plots_dir, "kernel_t_pi2.png"))
 
 # Plot 2: M ⋅ ψ
@@ -32,21 +34,22 @@ savefig(p_integrand, joinpath(plots_dir, "kernel_t_pi2.png"))
 # also can be shown that any varphi satisfying our integral equation is odd)
 varphi_demo(x_vec) = x_vec[2]
 # parametrize 
-varphi_t_demo(t) = varphi_demo(z(t))
-# extend to image of Gamma_0 
-psi_demo(t) = t <= pi ? varphi_t_demo(t) : -varphi_demo(R*z(t))
+psi_demo = odd_extension(eval_on_curve(varphi_demo, curve_plot))
+psi_plot = [psi_demo; psi_demo[1]]
 
-p_m_psi = plot(tau_grid, real.(M.(t,tau_grid,k)).*psi_demo.(tau_grid),xlabel="tau",label=false,title="M(t,tau)*psi(tau)")
+p_m_psi = plot(tau_plot, real.(Mvals_plot) .* psi_plot,xlabel="tau",label=false,title="M(t,tau)*psi(tau)")
 savefig(p_m_psi, joinpath(plots_dir, "demo_m_psi.png"))
 
 # Plot 3: Solved ϕ
-dt, t_grid, tau_grid = make_grid(N)
+curve = build_semicircle(N)
 # Construct kernel matrix
-M_mat = kernel_matrix(t_grid, tau_grid, k)
+M_mat = kernel_matrix(curve, k)
 # get incoming field and solve
 u_inc = incident_field(k, theta)
-rhs = -eval_on_curve(u_inc, t_grid)
-varphi = solve_ie(M_mat, dt, rhs;verbose=true)
+rhs = -eval_on_curve(u_inc, curve)
+varphi = solve_ie(M_mat, curve.dt, rhs;verbose=true)
+
+t_grid = curve.tau[1:curve.N]
 p_incident = plot(t_grid, real.(varphi), label="real part of φ")
 plot!(p_incident, t_grid, imag.(varphi), label="imag part of φ")
 savefig(p_incident, joinpath(plots_dir, "incident_wave.png"))
