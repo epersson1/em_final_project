@@ -5,13 +5,14 @@ include("Quadrature_rule.jl") # this defines the geometry of Gamma_0
 # solver for the integral equation. 
 
 # does what it says on the tin lol
-function eval_on_curve(f, t_grid)
-    return [f(z(t)) for t in t_grid]
+function eval_on_curve(f, curve)
+    return [f(curve.Z[:, i]) for i in 1:curve.N]
 end
 
-# Build kernel matrix given grid
-function kernel_matrix(t_grid, tau_grid, k)
-    return [M(t, tau, k) for t in t_grid, tau in tau_grid]
+# Build kernel matrix given curve
+function kernel_matrix(curve, k)
+    N = curve.N
+    return [M(i,j, curve, k) for i=1:N, j=1:(2N-2)]
 end
 
 # ϕ → ψ, by reflection + sign flip
@@ -38,11 +39,11 @@ function solve_ie(M_mat, dt, rhs; tol=1e-12, verbose=true)
 end
 
 # Reconstruct u(x) for some x away from Gamma_0
-function u_recon_x(varphi_vec, x, tau_grid, dt, k)
-    psi_vec = odd_extension(varphi_vec) # length(tau_grid) 
-    M_vec = [M_x(x, tau, k) for tau in tau_grid]
+function u_recon_x(varphi_vec, x, curve, k)
+    psi_vec = odd_extension(varphi_vec) # length(tau_grid)
+    M_vec = [M_x(x, j, curve, k) for j in 1:length(curve.tau)]
     # dot(u,v) = conj(u) * v. Need manual implementation
-    return dt * sum(psi_vec .* M_vec)
+    return curve.dt * sum(psi_vec .* M_vec)
 end
 
 # Returns a function that can compute u_inc on grid
@@ -57,18 +58,18 @@ end
 # With z_pt between Γ₀ and x-axis, u(x):=G(x,z) satisfies Helmholtz, 
 # and all BC's except for the one we enforce to get the integral equation.
 function point_source_error(N; z_pt=[0; 1/2], x_val=[1,1], k=1, verbose=false)
-    # Construct the grid
-    dt, t_grid, tau_grid = make_grid(N)
+    # Construct the curve
+    curve = build_semicircle(N)
     # Construct kernel matrix
-    M_mat = kernel_matrix(t_grid, tau_grid, k)
+    M_mat = kernel_matrix(curve, k)
     # Compute RHS on Γ₀ exactly from G 
     G_one_arg(x) = G(x, z_pt, k)
-    u_vec = eval_on_curve(G_one_arg, t_grid)
+    u_vec = eval_on_curve(G_one_arg, curve)
     # Solve for varphi using u_vec as RHS
-    varphi = solve_ie(M_mat, dt, u_vec, verbose=verbose)
+    varphi = solve_ie(M_mat, curve.dt, u_vec, verbose=verbose)
 
     # Check if soluion u matches true at sample point in Ω
-    my_u = u_recon_x(varphi,x_val,tau_grid,dt, k) 
+    my_u = u_recon_x(varphi, x_val, curve, k) 
     true_u = G(x_val, z_pt, k)
     error = abs(my_u-true_u)/abs(true_u)
     return error

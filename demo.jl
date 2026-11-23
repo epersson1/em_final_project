@@ -7,17 +7,17 @@ N = 2^8
 k = 1
 theta = π/4
 
-dt, t_grid, tau_grid = make_grid(N)
-M_mat = kernel_matrix(t_grid, tau_grid, k)
+curve = build_semicircle(N)
+M_mat = kernel_matrix(curve, k)
 
 println("Solve 1: incident plane wave")
 x = [1;1]
 u_inc = incident_field(k, theta)
-rhs = -eval_on_curve(u_inc, t_grid)
-varphi = solve_ie(M_mat, dt, rhs;verbose=true)
-u = u_recon_x(varphi, x, tau_grid, dt, k)
+rhs = -eval_on_curve(u_inc, curve)
+varphi = solve_ie(M_mat, curve.dt, rhs; verbose=true)
+u = u_recon_x(varphi, x, curve, k)
 
 println("Solve 2: point source check")
-point_source_error(N;verbose=true)
+point_source_error(N; verbose=true)
 
 

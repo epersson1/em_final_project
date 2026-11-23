@@ -35,29 +35,32 @@ function build_semicircle(N)
     dz = [-sin.(tau_grid)'; cos.(tau_grid)']
     ddz = [-cos.(tau_grid)'; -sin.(tau_grid)']
     # Normal vector (not unit length)
-    nZ = [dz[2,j], dz[1,j]]
+    nZ = [dz[2,:]'; -dz[1,:]']
 
     return Curve(N, dt, collect(tau_grid), z, dz, ddz, nZ)
 end
 
 # Kernel 
-function M(t, tau, k)
-    d = z(t) - z(tau); r = norm(d)
-    if r < 1e-12   # diagonal limit
-        a, b = dz(t), ddz(t)
+# i = node on Γ₀ ∈ [1, ..., N]
+# j = node on C ∈ [1, ..., 2N-2]
+function M(i, j, curve, k)
+    d = curve.Z[:, i] - curve.Z[:,j]; r = norm(d)
+    if i==j   # diagonal limit
+        a, b = curve.dZ[:, i], curve.ddZ[:, i]
         return complex((a[2]*b[1] - a[1]*b[2]) / (4pi*dot(a, a)))
     end
-    return im*k/4 * hankelh1(1, k*r) / r * dot(n(tau), d)
+    return im*k/4 * hankelh1(1, k*r) / r * dot(curve.nZ[:,j], d)
 end
 
 # First variable given is a position in space x instead of t.
 # Since x_vec is not on Gamma_0, don't need limit when x_vec is close to z(tau)
-function M_x(x_vec, tau, k)
-    d = x_vec - z(tau); r = norm(d)
-    return im*k/4 * hankelh1(1, k*r) / r * dot(n(tau), d)
+function M_x(x_vec, j, curve, k)
+    d = x_vec - curve.Z[:, j]; r = norm(d)
+    return im*k/4 * hankelh1(1, k*r) / r * dot(curve.nZ[:, j], d)
 end
 
-# Use trapezoidal rule to integrate 
+# Use trapezoidal rule to integrate
+# TODO: not used anywhere, not updated 
 function trapz(t_val,dtau)
     integrand(t,tau) = M(t,tau,k) * psi(tau)
     tau_grid = dtau:dtau:2 * pi - dtau

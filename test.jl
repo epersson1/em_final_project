@@ -5,16 +5,16 @@ include("Naive_solver.jl")
 # CHECK 1: Does u=0 on the flat part of Gamma?
 function check_1(N; x_val = [-3;0], k = 1, theta = π/4)
     # Construct the grid
-    dt, t_grid, tau_grid = make_grid(N)
+    curve = build_semicircle(N)
     # Construct kernel matrix
-    M_mat = kernel_matrix(t_grid, tau_grid, k)
+    M_mat = kernel_matrix(curve, k)
     # get incoming field
     u_inc = incident_field(k, theta)
     # Solve integral equation
-    rhs = -eval_on_curve(u_inc, t_grid)
-    varphi = solve_ie(M_mat, dt, rhs; verbose=false)
+    rhs = -eval_on_curve(u_inc, curve)
+    varphi = solve_ie(M_mat, curve.dt, rhs; verbose=false)
     # reconstruct solution
-    u = u_recon_x(varphi, x_val, tau_grid, dt, k)
+    u = u_recon_x(varphi, x_val, curve, k)
     return u
 end
 @testset "Check 1: u=0 on flat" begin
