@@ -3,22 +3,42 @@ using SpecialFunctions, LinearAlgebra
 # This is the first, naive attempt at computing the convolution of a function φ 
 # with the Green's function G on Γ₀, the unit circle in the upper-half plane. 
 # Extension of this to an arbitrary Γ₀ (i.e. when Γ₀ is given as just a collection 
-# of points in ℝ²) needs to be investigated. 
+# of points in ℝ²) needs to be investigated.
 
-# Describe the curve Γ₀: (x,y)=\mathbf{z}(t) for t in [0,π]
-top_z = t -> [cos(t); sin(t)]
-top_dz = t -> [-sin(t); cos(t)]
-top_ddz = t -> [-cos(t); -sin(t)]
+# General structure to hold curves
+struct Curve
+    N::Int                        # number of nodes on Γ₀
+    dt::Float64                   # node spacing, π/(N-1)
+    tau::Vector{Float64}          # tau_grid
+    Z::Matrix{Float64}            # 2 × (2N - 2)
+    dZ::Matrix{Float64}           # 2 × (2N - 2)
+    ddZ::Matrix{Float64}          # 2 × (2N - 2)
+    nZ::Matrix{Float64}           # normal vector
+end
 
-# Extend the definition for t in [π,2π] 
-# (this isn't necessary for a perfect circle but will be in general)
 const R = [1 0; 0 -1]
-z = t -> t <= pi ? top_z(t) : R*top_z(2*pi-t) 
-dz = t -> t <= pi ? top_dz(t) : -R*top_dz(2*pi-t)
-ddz = t -> t <= pi ? top_ddz(t) : R*top_ddz(2*pi-t)
 
-# Normal vector (not unit length)
-n = t -> [dz(t)[2],-dz(t)[1]]
+# Lay down a grid on Gamma_0 
+function make_grid(N)
+    dt = π/(N-1)
+    t_grid   = range(0, step=dt, length=N)
+    tau_grid = range(0, step=dt, length=2*N-2)
+    return dt, t_grid, tau_grid
+end
+
+# Returns a semicircle represented as a Curve
+# Same as Annie's OG, but arrays of points instead of functions
+function build_semicircle(N)
+    dt, t_grid, tau_grid = make_grid(N)
+    # Describe the curve Γ₀: (x,y)=\mathbf{z}(t) for t in [0,2π]
+    z = [cos.(tau_grid)'; sin.(tau_grid)']
+    dz = [-sin.(tau_grid)'; cos.(tau_grid)']
+    ddz = [-cos.(tau_grid)'; -sin.(tau_grid)']
+    # Normal vector (not unit length)
+    nZ = [dz[2,j], dz[1,j]]
+
+    return Curve(N, dt, collect(tau_grid), z, dz, ddz, nZ)
+end
 
 # Kernel 
 function M(t, tau, k)

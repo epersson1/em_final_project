@@ -4,14 +4,6 @@ include("Quadrature_rule.jl") # this defines the geometry of Gamma_0
 # Uses the ideas built in Quadrature_rule.jl to build a naive iterative 
 # solver for the integral equation. 
 
-# Lay down a grid on Gamma_0 
-function make_grid(N)
-    dt = π/(N-1)
-    t_grid   = range(0, step=dt, length=N)
-    tau_grid = range(0, step=dt, length=2*N-2)
-    return dt, t_grid, tau_grid
-end
-
 # does what it says on the tin lol
 function eval_on_curve(f, t_grid)
     return [f(z(t)) for t in t_grid]
