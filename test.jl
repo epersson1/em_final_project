@@ -2,6 +2,8 @@ using Test, Printf
 
 include("Naive_solver.jl")
 
+# Checks 1-3: Annie's Initial Solver correctness, for semicircle only.
+
 # CHECK 1: Does u=0 on the flat part of Gamma?
 function check_1(N; x_val = [-3;0], k = 1, theta = π/4)
     # Construct the grid
@@ -59,5 +61,44 @@ end
             # Correct rate
             @test isapprox(log2(err_vals[end-1]/err_vals[end]), 3, atol=0.2)
         end
+    end
+end
+
+
+# Checks 4-???: generic geometry
+
+# Check 4: Does generic curve with r ≡ 1 recover semicircle to spectral accuracy?
+@testset "Check 4: recover semicircle" begin
+    N_vals = [2^5,2^6,2^7,2^8,2^9,2^10] .+ 1
+    base_tol = 1e-14
+    @testset "N = $N" for N in N_vals
+        C_truth = build_semicircle(N)
+        C_mine = build_curve(ones(N))
+        # actual curve matches
+        @test maximum(abs, C_truth.Z - C_mine.Z) < 1e-14
+        # first deriv matches, to roundoff
+        @test maximum(abs, C_truth.dZ - C_mine.dZ) < 10 * N * eps()
+        # second deriv matches, to roundoff
+        @test maximum(abs, C_truth.ddZ - C_mine.ddZ) < 10 * N^2 * eps()
+        # normal matches, to roundoff
+        @test maximum(abs, C_truth.nZ - C_mine.nZ) < 10 * N * eps()
+    end
+end
+
+# Check 5: Does specified-form generic curve recover semicircle to spectral accuracy?
+@testset "Check 4: recover semicircle" begin
+    N_vals = [2^5,2^6,2^7,2^8,2^9,2^10] .+ 1
+    base_tol = 1e-14
+    @testset "N = $N" for N in N_vals
+        C_truth = build_semicircle(N)
+        C_mine = build_curve(ones(N))
+        # actual curve matches
+        @test maximum(abs, C_truth.Z - C_mine.Z) < 1e-14
+        # first deriv matches, to roundoff
+        @test maximum(abs, C_truth.dZ - C_mine.dZ) < 10 * N * eps()
+        # second deriv matches, to roundoff
+        @test maximum(abs, C_truth.ddZ - C_mine.ddZ) < 10 * N^2 * eps()
+        # normal matches, to roundoff
+        @test maximum(abs, C_truth.nZ - C_mine.nZ) < 10 * N * eps()
     end
 end

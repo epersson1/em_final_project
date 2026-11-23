@@ -1,4 +1,4 @@
-using SpecialFunctions, LinearAlgebra
+using SpecialFunctions, LinearAlgebra, FFTW
 
 # This is the first, naive attempt at computing the convolution of a function φ 
 # with the Green's function G on Γ₀, the unit circle in the upper-half plane. 
@@ -26,19 +26,48 @@ function make_grid(N)
     return dt, t_grid, tau_grid
 end
 
-# Returns a semicircle represented as a Curve
+# Function to create a generic curve
+# r = array of radii at the N points of Γ₀
+function build_curve(r)
+    N = length(r)
+    N_C = 2N - 2 # total number of curve points
+    dt, t_grid, tau_grid = make_grid(N)
+    # Preallocate space for Z
+    Z = zeros(2, N_C)
+    # Fill top side nodes with positions in (x,y) space
+    Z[:, 1:N] = r' .* [cos.(t_grid)'; sin.(t_grid)']
+    # Fill underside nodes by reflection
+    Z[:, N+1:2N-2] = R * Z[:, N-1:-1:2]
+
+    # Compute derivs with FFT
+    ν = fftfreq(N_C, N_C) # wavenumbers [0, 1, ..., N_C/2 - 1, -N_C/2, ..., -1]
+    z_hat = fft(Z, 2)
+    dZ_hat = im .* ν' .* z_hat
+    dZ_hat[:, N_C ÷ 2 + 1] .= 0 # Nyquist mode
+    ddZ_hat = -(ν' .^ 2) .* z_hat
+    dZ = real.(ifft(dZ_hat, 2))
+    ddZ = real.(ifft(ddZ_hat, 2))
+
+    # Normal vector computed same way
+    nZ = [dZ[2,:]'; -dZ[1,:]']
+
+    return Curve(N, dt, collect(tau_grid), Z, dZ, ddZ, nZ)
+end
+
+# Special case of build_curve for exact semicircle
 # Same as Annie's OG, but arrays of points instead of functions
 function build_semicircle(N)
     dt, t_grid, tau_grid = make_grid(N)
     # Describe the curve Γ₀: (x,y)=\mathbf{z}(t) for t in [0,2π]
-    z = [cos.(tau_grid)'; sin.(tau_grid)']
-    dz = [-sin.(tau_grid)'; cos.(tau_grid)']
-    ddz = [-cos.(tau_grid)'; -sin.(tau_grid)']
+    Z = [cos.(tau_grid)'; sin.(tau_grid)']
+    dZ = [-sin.(tau_grid)'; cos.(tau_grid)']
+    ddZ = [-cos.(tau_grid)'; -sin.(tau_grid)']
     # Normal vector (not unit length)
-    nZ = [dz[2,:]'; -dz[1,:]']
+    nZ = [dZ[2,:]'; -dZ[1,:]']
 
-    return Curve(N, dt, collect(tau_grid), z, dz, ddz, nZ)
+    return Curve(N, dt, collect(tau_grid), Z, dZ, ddZ, nZ)
 end
+
 
 # Kernel 
 # i = node on Γ₀ ∈ [1, ..., N]
