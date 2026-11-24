@@ -68,6 +68,31 @@ function build_semicircle(N)
     return Curve(N, dt, collect(tau_grid), Z, dZ, ddZ, nZ)
 end
 
+# Wiggle function - can be passed into build_curve when sampled, 
+#                   also used analytically in build_wiggle
+r_wiggle(t; ε=0.3, m = 2) = 1 + ε * cos(m * t)
+
+# Special case of known smooth curve
+function build_wiggle(N; ε = 0.3, m = 2)
+    # required for symmetry and well-posedness
+    @assert isinteger(m) && abs(ε) < 1
+    dt, t_grid, tau_grid = make_grid(N)
+    # eval on full grid
+    τ = collect(tau_grid)
+    r = r_wiggle.(τ; ε, m)
+    dr = @. -m * ε * sin(m * τ)
+    ddr = @. -m^2 * ε * cos(m * τ)
+    # evaluate all derivs
+    # annoying but probably right
+    Z = [(r .* cos.(τ))'; (r .* sin.(τ))']
+    dZ = [(r .* -sin.(τ) + dr .* cos.(τ))'; (r .* cos.(τ) + dr .* sin.(τ))']
+    ddZ = [(r .* -cos.(τ) + dr .* -sin.(τ) + dr .* -sin.(τ) + ddr .* cos.(τ))';
+            (r .* -sin.(τ) + dr .* cos.(τ) + dr .* cos.(τ) + ddr .* sin.(τ))']
+    # Normal vector (not unit length)
+    nZ = [dZ[2,:]'; -dZ[1,:]']
+    return Curve(N, dt, τ, Z, dZ, ddZ, nZ)
+end
+
 
 # Kernel 
 # i = node on Γ₀ ∈ [1, ..., N]

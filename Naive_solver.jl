@@ -57,9 +57,7 @@ end
 
 # With z_pt between Γ₀ and x-axis, u(x):=G(x,z) satisfies Helmholtz, 
 # and all BC's except for the one we enforce to get the integral equation.
-function point_source_error(N; z_pt=[0; 1/2], x_val=[1,1], k=1, verbose=false)
-    # Construct the curve
-    curve = build_semicircle(N)
+function point_source_error(curve; z_pt=[0; 1/2], x_val=[1,1], k=1, verbose=false)
     # Construct kernel matrix
     M_mat = kernel_matrix(curve, k)
     # Compute RHS on Γ₀ exactly from G 

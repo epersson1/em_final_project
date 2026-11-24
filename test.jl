@@ -33,11 +33,11 @@ end
     # selection of wavenumbers
     k_vals = [1,2,3]
     # N = 2^8 large enough for these k's
-    N = 2^8
+    curve = build_semicircle(2^8)
 
     errs = Float64[]
     @testset "z = $z_pt, x = $x_pt, k = $k" for z_pt in z_pts, x_pt in x_pts, k in k_vals
-        err = point_source_error(N; z_pt = z_pt, x_val = x_pt, k = k)
+        err = point_source_error(curve; z_pt = z_pt, x_val = x_pt, k = k)
         push!(errs, err)
         @test err < tol
     end
@@ -53,7 +53,8 @@ end
     N_vals = [2^5,2^6,2^7,2^8,2^9,2^10]
     err_vals = Float64[]
     @testset "N = $N" for N in N_vals
-        err = point_source_error(N)
+        curve = build_semicircle(N)
+        err = point_source_error(curve)
         push!(err_vals, err)
         if length(err_vals) > 1
             # Each error smaller than previous
@@ -86,12 +87,13 @@ end
 end
 
 # Check 5: Does specified-form generic curve recover semicircle to spectral accuracy?
-@testset "Check 4: recover semicircle" begin
+@testset "Check 5: recover wiggle" begin
     N_vals = [2^5,2^6,2^7,2^8,2^9,2^10] .+ 1
     base_tol = 1e-14
     @testset "N = $N" for N in N_vals
-        C_truth = build_semicircle(N)
-        C_mine = build_curve(ones(N))
+        C_truth = build_wiggle(N)
+        dt, t_grid, tau_grid = make_grid(N)
+        C_mine = build_curve(r_wiggle.(t_grid))
         # actual curve matches
         @test maximum(abs, C_truth.Z - C_mine.Z) < 1e-14
         # first deriv matches, to roundoff
@@ -100,5 +102,47 @@ end
         @test maximum(abs, C_truth.ddZ - C_mine.ddZ) < 10 * N^2 * eps()
         # normal matches, to roundoff
         @test maximum(abs, C_truth.nZ - C_mine.nZ) < 10 * N * eps()
+    end
+end
+
+# Check 6: point source error small
+@testset "Check 6: generic geom point source error" begin
+    tol = 1e-5
+    # Selection of points inside semicircle, so y > 0 and d(z, 0) < 1
+    z_pts = [[0;1/2], [0.4;0.3], [-0.5;0.2]]
+    # Selcetion of points in Ω, so outside circle
+    x_pts = [[1;1], [0;2], [-2;0.5], [3;3]]
+    # selection of wavenumbers
+    k_vals = [1,2,3]
+    # N = 2^8 large enough for these k's
+    dt, t_grid, tau_grid = make_grid(2^8)
+    curve = build_curve(r_wiggle.(t_grid))
+
+    errs = Float64[]
+    @testset "z = $z_pt, x = $x_pt, k = $k" for z_pt in z_pts, x_pt in x_pts, k in k_vals
+        err = point_source_error(curve; z_pt = z_pt, x_val = x_pt, k = k)
+        push!(errs, err)
+        @test err < tol
+    end
+
+    @printf("Check 6: worst error over %d cases = %.2e (tol = %.0e)\n",
+            length(errs), maximum(errs), tol)
+end
+
+# Check 7: grid convergence, general geom
+@testset "Check 7: grid convergence" begin
+    N_vals = [2^5,2^6,2^7,2^8,2^9,2^10]
+    err_vals = Float64[]
+    @testset "N = $N" for N in N_vals
+        dt, t_grid, tau_grid = make_grid(N)
+        curve = build_curve(r_wiggle.(t_grid))
+        err = point_source_error(curve)
+        push!(err_vals, err)
+        if length(err_vals) > 1
+            # Each error smaller than previous
+            @test err_vals[end] < err_vals[end-1]
+            # Correct rate
+            @test isapprox(log2(err_vals[end-1]/err_vals[end]), 3, atol=0.2)
+        end
     end
 end
