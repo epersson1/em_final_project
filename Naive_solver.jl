@@ -46,6 +46,16 @@ function u_recon_x(varphi_vec, x, curve, k)
     return curve.dt * sum(psi_vec .* M_vec)
 end
 
+# Return A in the far field, for a direction xhat pointing upwards
+function eval_at_farfield(varphi, curve, k, xhat)
+    psi_vec = odd_extension(varphi)
+    # A(x̂) = e^{iπ/4}/√(8πk) · dt · Σ_j ψ_j · (−ik)(x̂·nZ_j) · e^{−ik x̂·Z_j}
+    coefficient = exp(im * π / 4) / sqrt(8 * π * k) * curve.dt
+    xn = vec(xhat' * curve.nZ) # x̂·nZ_j
+    xz = vec(xhat' * curve.Z)  # x̂·Z_j
+    return coefficient * sum(psi_vec .* (-im * k) .* xn .* exp.(-im * k .* xz))
+end
+
 # Returns a function that can compute u_inc on grid
 # doesn't depend on any specific grid yet
 function incident_field(k, theta)

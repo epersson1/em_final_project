@@ -2,6 +2,7 @@
 using Plots, Statistics
 
 include("Naive_solver.jl")
+include("random_surfaces.jl")
 
 # determine if p is inside curve
 function is_inside(p, curve)
@@ -84,6 +85,10 @@ function main(; N = 2^7, n = 50)
              ("wiggle ε=0.3, m=2", wiggle, 5, π/4),
              ("wiggle ε=0.2, m=6", build_curve(r_wiggle.(t_grid; ε = 0.2, m = 6)), 5, π/4),
              ("wiggle ε=0.3, m=2", wiggle, 10, π/4)]
+
+    # New! randomly generated ocean
+    lr = sample_log_radius(σ = 0.5, l = 0.3, normalize = false, rng = Xoshiro(1))
+    push!(cases, ("random σ=0.5 seed=1", build_curve(r_random(lr, t_grid)), 5, π/4))
 
     for (name, curve, k, theta) in cases
         M_mat  = kernel_matrix(curve, k)
