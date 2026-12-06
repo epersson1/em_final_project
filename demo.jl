@@ -18,6 +18,7 @@ varphi = solve_ie(M_mat, curve.dt, rhs; verbose=true)
 u = u_recon_x(varphi, x, curve, k)
 
 println("Solve 2: point source check")
-point_source_error(N; verbose=true)
+curve = build_semicircle(N)
+point_source_error(curve; verbose=true)
 
 

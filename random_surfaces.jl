@@ -19,7 +19,7 @@ function spectrum(m; l, kind = :gaussian)
 end
 
 # computes coeffs and returns a NamedTuple of useful things for defining surface
-function sample_log_radius(; σ, l, μ = 0, M = nothing, normalize = true, rng)
+function sample_log_radius(; σ, l, μ = 0, M = nothing, normalize = false, rng)
     # my fave function :) if M is nothing, use default choice. 
     M = something(M, ceil(Int, 8.6 / l))
     a_m = zeros(M)
