@@ -1,6 +1,7 @@
-using Test, Printf
+using Test, Printf, Random
 
 include("Naive_solver.jl")
+include("random_surfaces.jl")
 
 # Checks 1-3: Annie's Initial Solver correctness, for semicircle only.
 
@@ -65,8 +66,7 @@ end
     end
 end
 
-
-# Checks 4-???: generic geometry
+# Checks 4-7: generic geometry implementation
 
 # Check 4: Does generic curve with r ≡ 1 recover semicircle to spectral accuracy?
 @testset "Check 4: recover semicircle" begin
@@ -145,4 +145,27 @@ end
             @test isapprox(log2(err_vals[end-1]/err_vals[end]), 3, atol=0.2)
         end
     end
+end
+
+
+# Checks 8-???: GRF fields
+
+
+# parameters shared by Checks 8-11: one fixed, moderately spiky surface
+σ_test, l_test, seed_test = 0.3, 0.3, 1
+lr_test = sample_log_radius(σ = σ_test, l = l_test, normalize = false, rng = Xoshiro(seed_test))
+
+# Check 8: sampler sanity
+@testset "Check 8: random surface sampler" begin
+    dt, t_grid, tau_grid = make_grid(2^8 + 1)
+    τ = collect(tau_grid)
+    r = r_random(lr_test, τ)
+
+    # is positive?
+    @test all(r .> 0)
+    # is even about t = 0?
+    @test maximum(abs, r - r_random(lr_test, 2π .- τ)) < 1e-12
+    # is_resolved correctly rejects too coarse grid?
+    @test !is_resolved(r_random(lr_test, collect(make_grid(2^5 + 1)[3])))
+    @test is_resolved(r_random(lr_test, collect(make_grid(2^7 + 1)[3])))
 end
