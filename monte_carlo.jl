@@ -4,8 +4,11 @@ using Printf
 # Function that runs a SINGLE realization of an ocean
 function sim_one(seed, params)
     rng = Xoshiro(seed)
-    lr = sample_log_radius(; σ=params.σ, l=params.l, μ=params.μ,
-                             M=params.M, normalize=params.normalize, rng)
+    # old param sets w/o kind/spectrum_params -> gaussian with params.l
+    kind = get(params, :kind, :gaussian)
+    spectrum_params = get(params, :spectrum_params, (; l = get(params, :l, nothing)))
+    lr = sample_log_radius(; σ=params.σ, μ=params.μ, M=params.M, normalize=params.normalize, rng,
+                             kind, spectrum_params)
     N = params.N0
     # initialize outside loop
     local r

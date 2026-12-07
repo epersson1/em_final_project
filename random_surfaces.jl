@@ -10,23 +10,40 @@
 
 using Random, FFTW
 
-function spectrum(m; l, kind = :gaussian)
+function spectrum(m; spectrum_params, kind = :gaussian)
+    # spectrum_params contains diff things depending on what kind is
     if kind == :gaussian
-        return exp(-(m * l)^2 / 2)
-    # eventually might want Matern kernel
+        return exp(-(m * spectrum_params.l)^2 / 2)
+    elseif kind == :pm
+        # m_p: peak param, m_c: smooth high cutoff
+        # wavenumber form of PM: S(k) ∝ k^-3 exp(-5/4 (k_p/k)^2)
+        return m^(-3) * exp(-(5/4) * (spectrum_params.m_p / m)^2) * exp(-(m / spectrum_params.m_c)^2)
     else
         throw(ArgumentError("Kind not implemented yet."))
     end
 end
 
 # computes coeffs and returns a NamedTuple of useful things for defining surface
-function sample_log_radius(; σ, l, μ = 0, M = nothing, normalize = true, rng)
-    # my fave function :) if M is nothing, use default choice. 
-    M = something(M, ceil(Int, 8.6 / l))
+# old callers can still pass l = ... for the gaussian kind
+function sample_log_radius(; σ, l = nothing, kind = :gaussian, spectrum_params = (; l),
+                             μ = 0, M = nothing, normalize = true, rng)
+    # my fave function :) if M is nothing, use default choice.
+    M = something(M, default_M(kind, spectrum_params))
     xi = randn(rng, M)
-    Sm = spectrum.(1:M; l)
+    Sm = spectrum.(1:M; spectrum_params, kind)
     a_m = σ .* sqrt.(Sm) .* xi
-    return (; μ, σ, l, a_m, Sm, normalize)
+    return (; μ, σ, kind, spectrum_params, a_m, Sm, normalize)
+end
+
+# truncate where √S(m) ~ 1e-16 relative to its envelope
+function default_M(kind, spectrum_params)
+    if kind == :gaussian
+        return ceil(Int, 8.6 / spectrum_params.l)    # (ml)^2/2 ≈ 37
+    elseif kind == :pm
+        return ceil(Int, 6.1 * spectrum_params.m_c)  # (m/m_c)^2 ≈ 37
+    else
+        throw(ArgumentError("Kind not implemented yet."))
+    end
 end
 
 # evaluate gaussian process given sample points t, log radius lr @ points
