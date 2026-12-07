@@ -66,8 +66,3 @@ function save_mc(results, params, filename)
     end
     println("Saved ", length(results), " draws to ", filename)
 end
-
-# params = (; k = 5.0, theta = π/4, σ = 0.3, l = 0.5, μ = 0.0, M = nothing,
-#             normalize = false, N0 = 2^6 + 1, N_max = 2^10 + 1)
-# results = run_mc(params; n_samples = 10)
-# save_mc(results, params, "data/mc_test.txt")

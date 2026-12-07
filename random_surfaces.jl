@@ -6,7 +6,8 @@
 # g(t) = μ + Σ_{m=1}^{M} aₘ cos(mt)
 # aₘ = σ √S(m) ξₘ          ξₘ ~ N(0,1) iid
 #
-# then let r(t) = exp(g(t)) so it stays positive
+# then let r(t) = exp(g(t)) so it stays positive.
+
 using Random, FFTW
 
 function spectrum(m; l, kind = :gaussian)
@@ -19,31 +20,28 @@ function spectrum(m; l, kind = :gaussian)
 end
 
 # computes coeffs and returns a NamedTuple of useful things for defining surface
-function sample_log_radius(; σ, l, μ = 0, M = nothing, normalize = false, rng)
+function sample_log_radius(; σ, l, μ = 0, M = nothing, normalize = true, rng)
     # my fave function :) if M is nothing, use default choice. 
     M = something(M, ceil(Int, 8.6 / l))
-    a_m = zeros(M)
-    # TODO can vectorize this v easily
-    for m=1:M
-        xi_m = randn(rng)
-        S_m = spectrum(m; l=l)
-        a_m[m] = σ * sqrt(S_m) * xi_m
-    end
-    return (; μ, σ, l, a_m, normalize)
+    xi = randn(rng, M)
+    Sm = spectrum.(1:M; l)
+    a_m = σ .* sqrt.(Sm) .* xi
+    return (; μ, σ, l, a_m, Sm, normalize)
 end
 
 # evaluate gaussian process given sample points t, log radius lr @ points
 function eval_g(lr, t)
-    @assert !lr.normalize       # these derivs not exact for normalization. Also not implemented yet.
     m = 1:length(lr.a_m)
-    # precompute cos and sin to save some time
     C = cos.(t .* m')
     S = sin.(t .* m')
-    # g and its derivs, analytically
-    g   = lr.μ .+ C * lr.a_m
+    g   = C * lr.a_m
     dg  = -S * (m .* lr.a_m)
     ddg = -C * (m.^2 .* lr.a_m)
-    return g, dg, ddg
+    if lr.normalize
+        g = g ./ sqrt.(C.^2 * lr.Sm)   # divide by s(t)
+        dg, ddg = nothing, nothing     # exact derivs not implemented for normalized bc quotient rule annoying
+    end
+    return lr.μ .+ g, dg, ddg
 end
 
 # r(t) is exponential of log-radius
