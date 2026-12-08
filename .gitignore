@@ -1,3 +1,7 @@
+# ellen added
+data/
+plots/
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[codz]
